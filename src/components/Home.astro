@@ -4,6 +4,7 @@ import '@fontsource/silkscreen/400.css';
 import '@fontsource/silkscreen/700.css';
 import 'lenis/dist/lenis.css';
 import '../styles/global.css';
+import '../styles/christmas.css';
 import { content, type Lang } from '../content';
 import CvMenu from './CvMenu.astro';
 
@@ -349,6 +350,7 @@ const termPayload = {
     <script>
       import Lenis from 'lenis';
       import { startBackdrop } from '../scripts/backdrop';
+      import { startChristmas } from '../scripts/christmas';
 
       const root = document.documentElement;
       const stage = document.querySelector<HTMLElement>('.stage')!;
@@ -416,6 +418,7 @@ const termPayload = {
       addEventListener('resize', update);
 
       startBackdrop(document.querySelector<HTMLCanvasElement>('.backdrop')!, reduce);
+      startChristmas(reduce);
 
       // ---------- Música de fondo ----------
       const SONG_OGG = '/audio/extraterrestrial-sphere.ogg';
