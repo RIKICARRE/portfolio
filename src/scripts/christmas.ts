@@ -76,17 +76,13 @@ function startLights(reduce: boolean, covered: () => boolean) {
     bulbs = [];
     for (let x = 4, i = 0; x < W - 3; x += 7, i++) bulbs.push({ x, y: wireY[x], c: BULBS[i % BULBS.length] });
 
-    // el OSD (play, volumen, timecode) ocupa los extremos: ahí las bolas cuelgan largas, por debajo de él;
-    // en el hueco central pueden colgar a cualquier altura
-    const count = small ? 4 : Math.min(9, Math.max(5, Math.round(W / 42)));
-    const freeFrom = small ? 0.68 : 0.58;
-    const freeTo = small ? 1 : 0.84;
+    // el OSD vive abajo en esta rama, así que arriba las bolas cuelgan libres a cualquier altura
+    const count = small ? 4 : Math.min(10, Math.max(5, Math.round(W / 38)));
     balls = Array.from({ length: count }, (_, k) => {
       const x = Math.round(((k + 0.5 + (rnd() - 0.5) * 0.5) * W) / count);
-      const free = x >= W * freeFrom && x <= W * freeTo;
       return {
         x: Math.min(W - 5, Math.max(4, x)),
-        len: free ? 3 + Math.floor(rnd() * 11) : 12 + Math.floor(rnd() * 3),
+        len: 3 + Math.floor(rnd() * 11),
         r: small || rnd() < 0.4 ? 3 : 4,
         c: BULBS[(k * 2 + 1) % BULBS.length],
         kind: k % 3,
