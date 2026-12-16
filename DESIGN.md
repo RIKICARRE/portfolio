@@ -208,6 +208,12 @@ Smooth scroll (Lenis, lerp 0.085) drives `--v1..--v4` (layer arrival), `--a0..--
 
 Reduced motion: the loader is hidden, boot, flicker, grain, roll bar, head-switch, packet float, launch, streaks, rings, bit scroll and live-badge blink are all disabled; the stamp appears without a transition.
 
+## Seasonal: Navidad
+
+Capa opcional (`src/scripts/christmas.ts`, `src/styles/christmas.css`), pensada para quitarse en enero. Una tira de luces con bolas colgando bajo el bisel superior, nieve en píxeles sobre todo el viewport, un montón de nieve al pie y capas de nieve sobre la barra, las tarjetas de formación y los botones. Todo en canvas de baja resolución sin suavizado, con cambios por pasos.
+
+**Excepción a la One Hue Rule:** sólo las bombillas y las bolas llevan color (rojo, ámbar, cian, magenta y lima). La nieve usa `phosphor-5`. Las bolas de los extremos cuelgan largas para no tapar el OSD. Con `prefers-reduced-motion` todo queda estático.
+
 ## Do's and Don'ts
 
 ### Do:

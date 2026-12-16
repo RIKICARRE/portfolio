@@ -54,7 +54,7 @@ const LIME: RGB = [195, 242, 59];
 const MID: RGB = [125, 176, 43];
 const DEEP: RGB = [90, 135, 33];
 
-function mulberry(seed: number) {
+export function mulberry(seed: number) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
