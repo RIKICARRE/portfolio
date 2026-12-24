@@ -64,6 +64,14 @@ export function mulberry(seed: number) {
   };
 }
 
+// La puerta PLAY, el loader y la pantalla de apagado tapan todo: no se pinta debajo.
+export function covered() {
+  const c = document.documentElement.classList;
+  return (
+    c.contains('has-gate') || (c.contains('has-loader') && !c.contains('loaded')) || c.contains('is-off') || c.contains('is-shutdown')
+  );
+}
+
 export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -71,6 +79,8 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
   let W = 0;
   let H = 0;
   let img: ImageData;
+  let small = false;
+  let mask = new Float32Array(0);
   const rnd = mulberry(1987);
 
   const stars = Array.from({ length: 110 }, () => ({
@@ -101,7 +111,18 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
     { base: 0.2, amp: 0.1, k: 0.012, speed: 0.02, color: DEEP, fill: 0.18, line: 0.45, seed: rnd() * 100 },
     { base: 0.13, amp: 0.09, k: 0.02, speed: 0.05, color: MID, fill: 0.26, line: 0.6, seed: rnd() * 100 },
     { base: 0.06, amp: 0.07, k: 0.034, speed: 0.1, color: LIME, fill: 0.34, line: 0.8, seed: rnd() * 100 },
-  ];
+  ].map((L) => ({ ...L, relief: relief(L.k, L.seed) }));
+
+  // El perfil de cada capa se repite cada 20π/k columnas (2.3 y 5.1 dan ciclos enteros ahí):
+  // se calcula una vez, entre 0 y 1, y luego sólo se consulta.
+  function relief(k: number, seed: number) {
+    const n = Math.round((20 * Math.PI) / k);
+    return Float32Array.from({ length: n }, (_, x) => {
+      const u = x * k;
+      const h = Math.sin(u + seed) * 0.5 + Math.sin(u * 2.3 + seed * 1.7) * 0.3 + Math.sin(u * 5.1 + seed * 0.6) * 0.2;
+      return h * 0.5 + 0.5;
+    });
+  }
 
   // se lee fuera del bucle: scrollHeight fuerza un layout si el DOM cambió en el mismo frame
   let scrollMax = 1;
@@ -111,11 +132,20 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
 
   function resize() {
     measure();
-    W = Math.max(1, Math.ceil(innerWidth / PX));
-    H = Math.max(1, Math.ceil(innerHeight / PX));
+    // el tamaño sale del canvas (100vh) y no de innerHeight: en móvil éste cambia al esconderse la barra
+    const w = Math.max(1, Math.ceil(canvas.clientWidth / PX));
+    const h = Math.max(1, Math.ceil(canvas.clientHeight / PX));
+    if (w === W && h === H) return;
+    W = w;
+    H = h;
     canvas.width = W;
     canvas.height = H;
     img = ctx!.createImageData(W, H);
+    small = innerWidth <= 820;
+    // atenúa el relieve donde va el texto (mitad izquierda en escritorio, todo en móvil)
+    mask = Float32Array.from({ length: W }, (_, x) =>
+      small ? 0.5 : 0.35 + 0.65 * Math.min(1, Math.max(0, (x / W - 0.3) / 0.3)),
+    );
   }
 
   function set(x: number, y: number, c: RGB, a: number) {
@@ -130,22 +160,6 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
       img.data[i + 2] = c[2];
       img.data[i + 3] = na;
     }
-  }
-
-  // atenúa el relieve donde va el texto (mitad izquierda en escritorio, todo en móvil)
-  function textMask(x: number) {
-    if (innerWidth <= 820) return 0.5;
-    const u = x / W;
-    return 0.35 + 0.65 * Math.min(1, Math.max(0, (u - 0.3) / 0.3));
-  }
-
-  function ridge(L: (typeof layers)[number], x: number, off: number) {
-    const u = (x + off) * L.k;
-    const h =
-      Math.sin(u + L.seed) * 0.5 +
-      Math.sin(u * 2.3 + L.seed * 1.7) * 0.3 +
-      Math.sin(u * 5.1 + L.seed * 0.6) * 0.2;
-    return H * (L.base + L.amp * (h * 0.5 + 0.5));
   }
 
   function sprite(frames: string[][], f: number, ox: number, oy: number, a: number) {
@@ -176,7 +190,7 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
     for (const b of bugs) {
       const x = (((b.x * W + t * b.vx * 0.06 * W * 0.1 + sy * 0.02) % (W + 24)) + W + 24) % (W + 24) - 12;
       const y = (((b.y * H + t * b.vy * 0.01 * H) % (H * 0.85)) + H * 0.85) % (H * 0.85);
-      sprite(b.kind, Math.floor(t / 520) % 2, x, y, b.a * textMask(x + 5) * (innerWidth <= 820 ? 0.5 : 1));
+      sprite(b.kind, Math.floor(t / 520) % 2, x, y, b.a * mask[Math.min(W - 1, Math.max(0, Math.round(x + 5)))] * (small ? 0.5 : 1));
     }
 
     for (const p of packets) {
@@ -186,14 +200,15 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
     }
 
     layers.forEach((L, li) => {
-      const off = scrollY * L.speed * 0.06 + t * 0.004 * (li + 1);
+      const n = L.relief.length;
+      const off = Math.round(scrollY * L.speed * 0.06 + t * 0.004 * (li + 1));
       for (let x = 0; x < W; x++) {
-        const top = H - ridge(L, x, off);
-        const edge = Math.floor(top);
-        const m = textMask(x);
+        const edge = Math.floor(H - H * (L.base + L.amp * L.relief[(((x + off) % n) + n) % n]));
+        const m = mask[x];
         set(x, edge, L.color, L.line * m);
-        for (let y = edge + 1; y < H; y += 1) {
-          if ((x + y + li) % 2 === 0 && (y - edge) % 3 !== 0) set(x, y, L.color, L.fill * m * (1 - (y - edge) / (H * 0.5)));
+        // trama en damero: de dos en dos, empezando en la primera fila que toca
+        for (let y = edge + 1 + ((x + edge + 1 + li) & 1); y < H; y += 2) {
+          if ((y - edge) % 3 !== 0) set(x, y, L.color, L.fill * m * (1 - (y - edge) / (H * 0.5)));
         }
       }
     });
@@ -219,17 +234,16 @@ export function startBackdrop(canvas: HTMLCanvasElement, reduce: boolean) {
     return;
   }
 
-  // la puerta PLAY y el loader tapan el fondo por completo: no se pinta debajo
-  const root = document.documentElement;
-  const covered = () =>
-    root.classList.contains('has-gate') || (root.classList.contains('has-loader') && !root.classList.contains('loaded'));
-
-  // el relieve y los bugs van lentos: 20 fps bastan y el canvas se repinta la mitad de veces
+  // el relieve y los bugs van lentos: unos 16 fps con scroll y 12 en reposo bastan
   // el temporizador evita despertar a la página en cada refresco de pantalla (60-144 Hz)
   const STEP = 50;
+  const STEP_IDLE = 75;
+  let lastY = scrollY;
   const loop = (t: number) => {
+    const moving = scrollY !== lastY;
+    lastY = scrollY;
     if (!document.hidden && !covered()) frame(t);
-    setTimeout(() => requestAnimationFrame(loop), STEP);
+    setTimeout(() => requestAnimationFrame(loop), moving ? STEP : STEP_IDLE);
   };
   requestAnimationFrame(loop);
   addEventListener('load', measure);
