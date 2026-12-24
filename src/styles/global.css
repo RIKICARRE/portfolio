@@ -129,6 +129,30 @@ h3 {
     radial-gradient(ellipse 60% 14% at 70% 100%, rgb(195 242 59 / 0.06), transparent 70%);
 }
 
+/* Safari 26 deja ver la página tras la barra de estado y la de direcciones, fuera de lo que
+   cubre un elemento fijo. Sólo rellena esas franjas si, a 4px del borde, encuentra uno con
+   background-color (no vale un box-shadow), a todo el ancho y de más de 10px de alto. Tiene que
+   recibir eventos: con pointer-events none lo tapa .off-dim, que es transparente. */
+.edge {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 57;
+  height: 12px;
+  background-color: var(--bezel);
+}
+.edge-top {
+  top: 0;
+}
+.edge-bottom {
+  bottom: 0;
+}
+/* con el sistema apagado, todo negro */
+html.is-off .edge {
+  z-index: 81;
+  background-color: #000;
+}
+
 .crt {
   position: fixed;
   inset: 0;
@@ -394,6 +418,35 @@ body.is-audio .now {
 }
 .pill .lang {
   border-inline: 1px dashed var(--line);
+}
+/* botón de música: sólo en móvil, donde el reproductor está recogido */
+.tape-btn {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.tape-btn .tape-mute {
+  fill: var(--p5);
+}
+body.is-audio .tape-btn {
+  color: var(--p1);
+}
+body.is-audio .tape-mute {
+  display: none;
+}
+.pill .tape-btn[aria-expanded='true'] {
+  color: var(--on-ph);
+  background: var(--p3);
+}
+.tape-btn[aria-expanded='true'] .tape-mute {
+  fill: var(--on-ph);
 }
 
 /* ---------- Botones y enlaces ---------- */
@@ -1096,7 +1149,7 @@ h2 {
 }
 .links div {
   display: grid;
-  grid-template-columns: 6.5rem 1fr;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
 }
@@ -1107,6 +1160,8 @@ h2 {
 }
 .links dd {
   margin: 0;
+  /* los enlaces largos ensanchaban la página en móviles de menos de 394px */
+  overflow-wrap: anywhere;
   font-size: 1.5rem;
 }
 
@@ -1121,11 +1176,21 @@ h2 {
 /* ---------- Pantallas pequeñas: paquete arriba, texto debajo ---------- */
 
 @media (max-width: 820px) {
+  /* recogido: se abre desde el botón de música de la barra, justo encima de ella */
   .osd {
-    top: 22px;
-    left: 22px;
-    right: 22px;
-    font-size: 1.25rem;
+    display: none;
+    top: auto;
+    bottom: 94px;
+    left: 16px;
+    right: 16px;
+    justify-content: center;
+    font-size: 1.375rem;
+  }
+  .osd.is-open {
+    display: flex;
+  }
+  .tape-btn {
+    display: grid;
   }
   .osd-time,
   .now,
@@ -1133,10 +1198,26 @@ h2 {
     display: none;
   }
   .osd-left {
-    gap: 8px;
+    gap: 14px;
+    padding: 4px 14px 4px 4px;
+    background: var(--panel);
+    border: 2px solid var(--p3);
+    box-shadow: 0 0 18px rgb(195 242 59 / 0.25);
   }
+  .osd-play {
+    min-width: 104px;
+    min-height: 44px;
+  }
+  .vol-name {
+    display: none;
+  }
+  /* se ve de 24px, pero se toca en 44 */
   .vol input {
-    width: 96px;
+    width: 130px;
+    height: 44px;
+    padding-block: 10px;
+    background-clip: content-box;
+    -webkit-tap-highlight-color: transparent;
   }
   .pill {
     bottom: 22px;
@@ -1542,6 +1623,35 @@ body.warp .s-inner {
   bottom: 0;
   height: 11vh;
   background: linear-gradient(transparent, rgb(7 12 5 / 0.85) 75%);
+}
+
+/* móviles estrechos: la barra se aprieta para que quepa el botón de música */
+@media (max-width: 400px) {
+  .pill {
+    gap: 0;
+  }
+  .pill .brand {
+    padding-inline: 6px;
+  }
+  .pill .lang {
+    padding-inline: 9px;
+  }
+  .pill .btn-sm {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
+/* la fecha baja de línea: al lado del título no cabía y ensanchaba la página */
+@media (max-width: 380px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+}
+@media (max-width: 340px) {
+  .pill .brand {
+    display: none;
+  }
 }
 
 /* móviles bajos: ventana del paquete más baja para dejar sitio al texto */

@@ -131,10 +131,16 @@ const termPayload = {
         lang={t.switchTo.code.toLowerCase()}
         aria-label={`${t.switchLabel}: ${t.switchTo.name}`}
       >{t.switchTo.code}</a>
+      <button class="tape-btn" type="button" aria-expanded="false" aria-controls="tape" aria-label={t.audio.panel}>
+        <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+          <path d="M5 2h9v10h-1v1h-4v-1H8v-2h1V9h3V5H7v7H6v1H2v-1H1v-2h1V9h3z" fill="currentColor" />
+          <path class="tape-mute" d="M1 1h2v2h2v2h2v2h2v2h2v2h2v2h2v2h-2v-2h-2v-2H9V9H7V7H5V5H3V3H1z" />
+        </svg>
+      </button>
       <CvMenu id="cv-nav" cls="btn-sm" label={t.cv.label} options={t.cv.options} />
     </nav>
 
-    <div class="osd">
+    <div class="osd" id="tape">
       <div class="osd-left">
         <button
           class="osd-play"
@@ -293,6 +299,8 @@ const termPayload = {
     <div class="crt" aria-hidden="true"></div>
     <div class="vhs-foot" aria-hidden="true"></div>
     <div class="bezel" aria-hidden="true"></div>
+    <div class="edge edge-top" aria-hidden="true"></div>
+    <div class="edge edge-bottom" aria-hidden="true"></div>
     <button class="gate" type="button" aria-label={t.gate.label}>
       <span class="gate-noise"></span>
       <span class="gate-roll"></span>
@@ -750,6 +758,23 @@ const termPayload = {
           cancelAnimationFrame(fade);
           audio.volume = level / 10;
         }
+      });
+
+      // En móvil el reproductor está recogido: lo abre el botón de música de la barra.
+      const player = document.querySelector<HTMLElement>('.osd');
+      const playerBtn = document.querySelector<HTMLButtonElement>('.tape-btn');
+      const openPlayer = (open: boolean) => {
+        player?.classList.toggle('is-open', open);
+        playerBtn?.setAttribute('aria-expanded', String(open));
+      };
+      playerBtn?.addEventListener('click', () => openPlayer(!player?.classList.contains('is-open')));
+      document.addEventListener('pointerdown', (e) => {
+        if (!(e.target as Element).closest('.osd, .tape-btn')) openPlayer(false);
+      });
+      addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !player?.classList.contains('is-open')) return;
+        openPlayer(false);
+        playerBtn?.focus();
       });
 
       // ---------- Easter egg: al pasar del final se apaga el sistema ----------
