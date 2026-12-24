@@ -188,7 +188,7 @@ Fixed bottom center, `panel` fill, 2px `phosphor-3` border, 5px inner padding. B
 ### Tape OSD
 Fixed under the bezel top edge: PLAY/PAUSE button (CSS-drawn triangle or twin bars in `phosphor-5`, transparent 2px border that shows `phosphor-4` on hover and inverts on press), a volume meter made of ten masked blocks (0 to 10, tabular numerals), a now-playing label, and the SP timecode driven by scroll.
 
-On mobile (820px and below) it is closed by default so it never covers content. A 44px pixel-note button in the nav bar (`phosphor-1` while playing, `muted` with a strike when paused, solid `phosphor-3` while open) opens it as a `panel` box right above the bar. Tapping outside or Escape closes it.
+On mobile (820px and below) it is closed by default so it never covers content. A 44px pixel-note button in the nav bar (`phosphor-1` while playing, `muted` with a strike when paused, solid `phosphor-3` while open) opens it as a `panel` box right above the bar. Tapping outside or Escape closes it. iPhones lock media volume from code, so there the meter is hidden (`html.vol-locked`) and the note button toggles play/pause directly.
 
 ### Bezel edges (Safari 26)
 Two fixed 12px strips (`.edge`) in `bezel` color sit on the top and bottom edges. Safari only fills the areas behind its status and address bars when it finds a fixed, full-width element there with a real `background-color` taller than 10px; the bezel's `box-shadow` does not count. Keep them topmost, opaque and with pointer events on.

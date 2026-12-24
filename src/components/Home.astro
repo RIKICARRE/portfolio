@@ -435,6 +435,7 @@ const termPayload = {
         document.createElement('audio').canPlayType('audio/ogg; codecs=vorbis') ? SONG_OGG : SONG_M4A;
       const playBtn = document.querySelector<HTMLButtonElement>('.osd-play');
       const playLabel = document.querySelector<HTMLElement>('[data-play-label]');
+      const playerBtn = document.querySelector<HTMLButtonElement>('.tape-btn');
       const volInput = document.querySelector<HTMLInputElement>('[data-vol-input]');
       const volOut = document.querySelector<HTMLElement>('[data-vol-out]');
       let audio: HTMLAudioElement | null = null;
@@ -442,6 +443,20 @@ const termPayload = {
       let isOn = false;
       let starting = false;
       let userPaused = false;
+
+      // El iPhone no deja cambiar el volumen por código: acepta el valor y lo deshace justo después.
+      // Allí se oculta el volumen y la nota de la barra hace play/pausa, sin abrir el reproductor.
+      let volLocked = false;
+      const volProbe = new Audio();
+      volProbe.volume = 0.5;
+      setTimeout(() => {
+        volLocked = volProbe.volume !== 0.5;
+        if (!volLocked) return;
+        root.classList.add('vol-locked');
+        playerBtn?.removeAttribute('aria-expanded');
+        playerBtn?.removeAttribute('aria-controls');
+        labelPlay();
+      }, 100);
 
       const store = {
         get: (k: string) => {
@@ -502,10 +517,15 @@ const termPayload = {
         fade = requestAnimationFrame(step);
       };
 
+      const labelPlay = () => {
+        const label = (isOn ? playBtn?.dataset.labelPause : playBtn?.dataset.labelPlay) ?? '';
+        playBtn?.setAttribute('aria-label', label);
+        if (volLocked) playerBtn?.setAttribute('aria-label', label);
+      };
       const setPlaying = (on: boolean) => {
         isOn = on;
         playBtn?.classList.toggle('is-playing', on);
-        playBtn?.setAttribute('aria-label', (on ? playBtn.dataset.labelPause : playBtn.dataset.labelPlay) ?? '');
+        labelPlay();
         if (playLabel) playLabel.textContent = on ? 'PAUSE' : 'PLAY';
         document.body.classList.toggle('is-audio', on);
       };
@@ -551,25 +571,30 @@ const termPayload = {
         }
       };
 
-      playBtn?.addEventListener('click', () => {
+      const togglePlay = () => {
         if (isOn) {
           userPaused = true;
           setPlaying(false);
-          ramp(0, 450, () => {
-            if (!isOn) audio?.pause();
-          });
+          // sin volumen no hay fundido: esperar sólo retrasaría la pausa
+          if (volLocked) audio?.pause();
+          else {
+            ramp(0, 450, () => {
+              if (!isOn) audio?.pause();
+            });
+          }
         } else {
           userPaused = false;
           disarm();
           startAudio();
         }
-      });
+      };
+      playBtn?.addEventListener('click', togglePlay);
 
       // Reproducir por defecto: si el navegador bloquea el audio automático, arranca con
       // el primer gesto del visitante (salvo que ya haya pausado). Si falla, se vuelve a intentar.
       const gestures = ['pointerdown', 'keydown', 'touchend'];
       function arm(e: Event) {
-        if (userPaused || (e.target as Element | null)?.closest?.('.osd-play')) return;
+        if (userPaused || (e.target as Element | null)?.closest?.('.osd-play, .tape-btn')) return;
         startAudio().then((ok) => {
           if (ok) disarm();
         });
@@ -762,14 +787,16 @@ const termPayload = {
 
       // En móvil el reproductor está recogido: lo abre el botón de música de la barra.
       const player = document.querySelector<HTMLElement>('.osd');
-      const playerBtn = document.querySelector<HTMLButtonElement>('.tape-btn');
       const openPlayer = (open: boolean) => {
         player?.classList.toggle('is-open', open);
         playerBtn?.setAttribute('aria-expanded', String(open));
       };
-      playerBtn?.addEventListener('click', () => openPlayer(!player?.classList.contains('is-open')));
+      playerBtn?.addEventListener('click', () => {
+        if (volLocked) togglePlay();
+        else openPlayer(!player?.classList.contains('is-open'));
+      });
       document.addEventListener('pointerdown', (e) => {
-        if (!(e.target as Element).closest('.osd, .tape-btn')) openPlayer(false);
+        if (!volLocked && !(e.target as Element).closest('.osd, .tape-btn')) openPlayer(false);
       });
       addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || !player?.classList.contains('is-open')) return;

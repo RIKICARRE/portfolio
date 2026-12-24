@@ -351,6 +351,10 @@ html.is-off .edge {
   outline: 3px dashed var(--p5);
   outline-offset: 6px;
 }
+/* iPhone: el volumen sólo se cambia con los botones del móvil */
+html.vol-locked .vol {
+  display: none;
+}
 .now {
   display: none;
   font-size: 1.125rem;
