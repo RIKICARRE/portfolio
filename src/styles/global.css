@@ -1,3 +1,16 @@
+/* Cambian en cada fotograma de scroll. Sin herencia, el navegador sólo recalcula el elemento
+   que las lleva y no todo lo que cuelga de él (donde no haya @property, funciona igual). */
+@property --g {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --reveal {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 :root {
   /* Monitor de fósforo verde: un solo matiz, la jerarquía va en brillo y trama */
   --ground: #070c05;
@@ -147,7 +160,7 @@ h3 {
   opacity: 0.1;
   will-change: transform;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .75  0 0 0 0 .95  0 0 0 0 .25  0 0 0 1.6 -.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 0.5s steps(5) infinite;
+  animation: grain 0.5s steps(1) infinite;
 }
 .crt::before {
   content: '';
@@ -156,7 +169,7 @@ h3 {
   right: 0;
   height: 24vh;
   background: linear-gradient(transparent, rgb(195 242 59 / 0.07) 45%, rgb(195 242 59 / 0.12) 50%, transparent);
-  animation: roll 8s linear infinite;
+  animation: roll 8s steps(200) infinite;
 }
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -622,14 +635,6 @@ body.is-audio .now {
   color: var(--on-ph);
 }
 
-.layer-note {
-  margin: 0.8rem 0 0;
-  font-size: 1.25rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--c, var(--p1));
-}
-
 .bits {
   position: absolute;
   left: 0;
@@ -647,7 +652,10 @@ body.is-audio .now {
 }
 .bits span {
   flex: none;
-  animation: bits 14s linear infinite;
+  animation: bits 14s linear infinite paused;
+}
+.has-bits .bits span {
+  animation-play-state: running;
 }
 @keyframes bits {
   to {
@@ -883,8 +891,8 @@ main {
 
 .s-inner {
   width: min(540px, 44vw);
-  opacity: calc(0.12 + 0.88 * var(--a, 1));
-  transform: translateY(calc((1 - var(--a, 1)) * 48px));
+  opacity: calc(0.12 + 0.88 * var(--reveal, 1));
+  transform: translateY(calc((1 - var(--reveal, 1)) * 48px));
   will-change: opacity, transform;
 }
 
@@ -1180,14 +1188,18 @@ h2 {
     margin: 1rem 0 1.25rem;
     font-size: 1.25rem;
   }
-  .layer-note {
-    font-size: 1.0625rem;
-  }
   .s {
     align-items: flex-start;
     padding-top: 47svh;
     padding-bottom: 16svh;
   }
+}
+
+/* tapado por la puerta PLAY, el loader o la pantalla de apagado: no se anima lo que no se ve */
+html:is(.has-gate, .has-loader:not(.loaded), .is-off, .is-shutdown) :is(.crt, .vhs-foot, .float, .live),
+html:is(.has-gate, .has-loader:not(.loaded), .is-off, .is-shutdown) .crt::before,
+html:is(.has-gate, .has-loader:not(.loaded), .is-off, .is-shutdown) .crt::after {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1429,7 +1441,7 @@ html.has-gate .gate::after {
 }
 .gate-noise {
   opacity: 0.2;
-  animation: grain 0.45s steps(5) infinite;
+  animation: grain 0.45s steps(1) infinite;
 }
 .gate.is-glitch .gate-noise {
   opacity: 0.55;
@@ -1441,7 +1453,7 @@ html.has-gate .gate::after {
   z-index: 1;
   height: 26vh;
   background: linear-gradient(transparent, rgb(195 242 59 / 0.1) 45%, rgb(195 242 59 / 0.18) 52%, transparent);
-  animation: roll 7s linear infinite;
+  animation: roll 7s steps(175) infinite;
   pointer-events: none;
 }
 .gate-foot {

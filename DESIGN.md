@@ -148,7 +148,7 @@ One phosphor hue (yellow-green, roughly 75 degrees) on a graphite-olive ground, 
 
 ## Layout
 
-A fixed stage sits behind a scrolling text column. Text is a single left column (`min(540px, 44vw)`) inside five full-height sections (`min-height: 100svh`, padding `100px clamp(28px, 6vw, 96px) 120px`, content vertically centered); the last section is 110svh. The stage's 3D scene occupies the right 58vw. Each section fades and rises as it enters (`opacity` 0.12 to 1, 48px translate) from the `--a` variable.
+A fixed stage sits behind a scrolling text column. Text is a single left column (`min(540px, 44vw)`) inside five full-height sections (`min-height: 100svh`, padding `100px clamp(28px, 6vw, 96px) 120px`, content vertically centered); the last section is 110svh. The stage's 3D scene occupies the right 58vw. Each section fades and rises as it enters (`opacity` 0.12 to 1, 48px translate) from the `--reveal` variable.
 
 Rhythm is loose and airy: 16 to 36px gaps between items, 18px row padding, 1.5 to 2.5rem between blocks. Container edges follow the bezel: OSD and tape strip inset 7vmin.
 

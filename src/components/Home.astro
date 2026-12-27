@@ -1,7 +1,9 @@
 ---
-import '@fontsource/vt323';
-import '@fontsource/silkscreen/400.css';
-import '@fontsource/silkscreen/700.css';
+// sólo el subconjunto latino: cubre ES y EN; latin-ext iba incrustado en el CSS sin usarse
+// sin <link rel="preload">: medido en 4G lenta, retrasa la primera pintura (490 -> 660 ms)
+import '@fontsource/vt323/latin-400.css';
+import '@fontsource/silkscreen/latin-400.css';
+import '@fontsource/silkscreen/latin-700.css';
 import 'lenis/dist/lenis.css';
 import '../styles/global.css';
 import '../styles/christmas.css';
@@ -358,6 +360,9 @@ const termPayload = {
       const tape = document.querySelector<HTMLElement>('[data-tape]');
       const boot = document.querySelector<HTMLElement>('.boot');
       const secs = [...document.querySelectorAll<HTMLElement>('[data-layer]')];
+      const inners = secs.map((s) => s.querySelector<HTMLElement>('.s-inner')!);
+      // los únicos que leen --g: se escribe en ellos y no en la raíz para no recalcular toda la página
+      const warped = [...document.querySelectorAll<HTMLElement>('h1, h2, .s-inner')];
       const navLinks = [...document.querySelectorAll<HTMLElement>('[data-nav]')];
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -370,28 +375,36 @@ const termPayload = {
       let pull = 0;
       let lastY = scrollY;
       let glitch = 0;
+      let glitchCss = '';
+
+      // escribir el mismo valor también cuesta: sólo se toca el estilo si cambia
+      const setVar = (el: HTMLElement, name: string, value: string) => {
+        if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+      };
 
       function update() {
         const vh = innerHeight;
         const mid = vh / 2;
         let f = 0;
+        let s = 0;
         let current = 0;
         const rects = secs.map((el) => el.getBoundingClientRect());
-        secs.forEach((el, i) => {
+        secs.forEach((_, i) => {
           const r = rects[i];
           const v = i === 0 ? 1 : ease(clamp((vh * 0.9 - r.top) / (vh * 0.6)));
           const dist = r.top > mid ? r.top - mid : r.bottom < mid ? mid - r.bottom : 0;
           const a = ease(clamp(1 - dist / (vh * 0.55)));
           if (dist === 0) current = i;
-          el.style.setProperty('--a', a.toFixed(3));
-          stage.style.setProperty(`--v${i}`, v.toFixed(3));
-          stage.style.setProperty(`--a${i}`, a.toFixed(3));
+          setVar(inners[i], '--reveal', a.toFixed(3));
+          setVar(stage, `--v${i}`, v.toFixed(3));
+          setVar(stage, `--a${i}`, a.toFixed(3));
           if (i >= 1) f += v;
-          stage.style.setProperty(`--l${i}`, (i === 0 ? 0 : Math.sin(Math.PI * clamp((v - 0.5) / 0.5))).toFixed(3));
+          if (i === 4) s = v;
+          setVar(stage, `--l${i}`, (i === 0 ? 0 : Math.sin(Math.PI * clamp((v - 0.5) / 0.5))).toFixed(3));
         });
-        stage.style.setProperty('--f', f.toFixed(3));
-        const s = parseFloat(stage.style.getPropertyValue('--v4') || '0');
-        stage.style.setProperty('--s', s.toFixed(3));
+        setVar(stage, '--f', f.toFixed(3));
+        setVar(stage, '--s', s.toFixed(3));
+        stage.classList.toggle('has-bits', s > 0);
         const sentNow = s > 0.7;
         if (sentNow && !stage.classList.contains('is-sent')) stampNow();
         stage.classList.toggle('is-sent', sentNow);
@@ -1248,9 +1261,13 @@ const termPayload = {
           lastY = scrollY;
           const aim = Math.max(clamp(dy / 70), pull * 0.85);
           glitch += (aim - glitch) * 0.12;
-          stage.style.setProperty('--mx', mx.toFixed(3));
-          stage.style.setProperty('--my', my.toFixed(3));
-          root.style.setProperty('--g', glitch.toFixed(3));
+          setVar(stage, '--mx', mx.toFixed(3));
+          setVar(stage, '--my', my.toFixed(3));
+          const g = glitch.toFixed(3);
+          if (g !== glitchCss) {
+            glitchCss = g;
+            warped.forEach((el) => el.style.setProperty('--g', g));
+          }
           document.body.classList.toggle('warp', glitch > 0.28);
           track.style.opacity = String(Math.min(0.55, glitch * 0.9));
           if (glitch > 0.01) track.style.transform = `translateY(${((time * 0.35) % innerHeight).toFixed(0)}px)`;

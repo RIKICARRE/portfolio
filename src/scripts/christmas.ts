@@ -2,7 +2,7 @@
 // viewport), más un montón de nieve al pie. Dos canvas de baja resolución escalados sin suavizado,
 // igual que el fondo. Para quitarlo: borrar este archivo, christmas.css y sus dos usos en Home.astro.
 
-import { mulberry } from './backdrop';
+import { covered, mulberry } from './backdrop';
 
 type RGB = [number, number, number];
 
@@ -30,7 +30,7 @@ function pixelCanvas(cls: string) {
 
 // ---------- Luces y bolas ----------
 
-function startLights(reduce: boolean, covered: () => boolean) {
+function startLights(reduce: boolean) {
   const canvas = pixelCanvas('xmas-lights');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -142,7 +142,11 @@ function startLights(reduce: boolean, covered: () => boolean) {
   }
 
   layout();
+  let lastW = innerWidth;
   addEventListener('resize', () => {
+    // sólo depende del ancho: en móvil la barra del navegador cambia la altura a cada rato
+    if (innerWidth === lastW) return;
+    lastW = innerWidth;
     layout();
     frame(performance.now());
   });
@@ -161,7 +165,7 @@ function startLights(reduce: boolean, covered: () => boolean) {
 
 // ---------- Nieve ----------
 
-function startSnow(reduce: boolean, covered: () => boolean) {
+function startSnow(reduce: boolean) {
   const canvas = pixelCanvas('xmas-snow');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -174,8 +178,12 @@ function startSnow(reduce: boolean, covered: () => boolean) {
   const rnd = mulberry(1225);
 
   function resize() {
-    W = Math.max(1, Math.ceil(innerWidth / S));
-    H = Math.max(1, Math.ceil(innerHeight / S));
+    // mide el canvas (100vh), que en móvil no cambia al esconderse la barra del navegador
+    const w = Math.max(1, Math.ceil(canvas.clientWidth / S));
+    const h = Math.max(1, Math.ceil(canvas.clientHeight / S));
+    if (w === W && h === H) return false;
+    W = w;
+    H = h;
     canvas.width = W;
     canvas.height = H;
 
@@ -210,6 +218,7 @@ function startSnow(reduce: boolean, covered: () => boolean) {
         fr: 0.6 + rnd() * 0.9,
       };
     });
+    return true;
   }
 
   const ALPHA = [0.45, 0.75, 0.95];
@@ -237,8 +246,7 @@ function startSnow(reduce: boolean, covered: () => boolean) {
 
   resize();
   addEventListener('resize', () => {
-    resize();
-    draw(0, 0);
+    if (resize()) draw(0, 0);
   });
 
   if (reduce) {
@@ -256,13 +264,6 @@ function startSnow(reduce: boolean, covered: () => boolean) {
 }
 
 export function startChristmas(reduce: boolean) {
-  const root = document.documentElement;
-  // la puerta PLAY, el loader y la pantalla de apagado tapan todo: no se pinta debajo
-  const covered = () =>
-    root.classList.contains('has-gate') ||
-    (root.classList.contains('has-loader') && !root.classList.contains('loaded')) ||
-    root.classList.contains('is-off') ||
-    root.classList.contains('is-shutdown');
-  startLights(reduce, covered);
-  startSnow(reduce, covered);
+  startLights(reduce);
+  startSnow(reduce);
 }
