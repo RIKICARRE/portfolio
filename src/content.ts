@@ -38,7 +38,7 @@ export const content = {
     switchTo: { code: 'EN', href: '/en/', name: 'English' },
     keysLabel: 'Secciones',
     gate: { label: 'Encender y reproducir con sonido' },
-    audio: { play: 'PLAY: reproducir música de fondo', pause: 'PAUSE: pausar música de fondo', volume: 'Volumen', track: 'PISTA' },
+    audio: { play: 'PLAY: reproducir música de fondo', pause: 'PAUSE: pausar música de fondo', volume: 'Volumen', track: 'PISTA', panel: 'Música y volumen' },
     off: {
       power: 'Apagar el sistema',
       ask: '¿Seguro que quieres apagar el sistema?',
@@ -238,7 +238,7 @@ export const content = {
     switchTo: { code: 'ES', href: '/', name: 'Español' },
     keysLabel: 'Sections',
     gate: { label: 'Power on and play with sound' },
-    audio: { play: 'PLAY: play background music', pause: 'PAUSE: pause background music', volume: 'Volume', track: 'TRACK' },
+    audio: { play: 'PLAY: play background music', pause: 'PAUSE: pause background music', volume: 'Volume', track: 'TRACK', panel: 'Music and volume' },
     off: {
       power: 'Shut down the system',
       ask: 'Are you sure you want to shut down the system?',

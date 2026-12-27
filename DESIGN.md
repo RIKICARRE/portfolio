@@ -152,7 +152,7 @@ A fixed stage sits behind a scrolling text column. Text is a single left column 
 
 Rhythm is loose and airy: 16 to 36px gaps between items, 18px row padding, 1.5 to 2.5rem between blocks. Container edges follow the bezel: OSD and tape strip inset 7vmin.
 
-Responsive (max-width 820px): the packet becomes a fixed top window (46svh, gradient-faded into the ground), text scrolls beneath (`padding-top: 47svh`), the section column goes full width, the legend and rings hide, the nav keeps only brand, language and CV (links hidden), OSD timecode and now-playing hide, volume meter narrows to 96px.
+Responsive (max-width 820px): the packet becomes a fixed top window (46svh, gradient-faded into the ground), text scrolls beneath (`padding-top: 47svh`), the section column goes full width, the legend and rings hide, the nav keeps only brand, language and CV (links hidden), OSD timecode and now-playing hide, and the player folds behind a music button in the nav (see Tape OSD).
 
 ## Elevation & Depth
 
@@ -187,6 +187,11 @@ Fixed bottom center, `panel` fill, 2px `phosphor-3` border, 5px inner padding. B
 
 ### Tape OSD
 Fixed under the bezel top edge: PLAY/PAUSE button (CSS-drawn triangle or twin bars in `phosphor-5`, transparent 2px border that shows `phosphor-4` on hover and inverts on press), a volume meter made of ten masked blocks (0 to 10, tabular numerals), a now-playing label, and the SP timecode driven by scroll.
+
+On mobile (820px and below) it is closed by default so it never covers content. A 44px pixel-note button in the nav bar (`phosphor-1` while playing, `muted` with a strike when paused, solid `phosphor-3` while open) opens it as a `panel` box right above the bar. Tapping outside or Escape closes it. iPhones lock media volume from code, so there the meter is hidden (`html.vol-locked`) and the note button toggles play/pause directly.
+
+### Bezel edges (Safari 26)
+Two fixed 12px strips (`.edge`) in `bezel` color sit on the top and bottom edges. Safari only fills the areas behind its status and address bars when it finds a fixed, full-width element there with a real `background-color` taller than 10px; the bezel's `box-shadow` does not count. Keep them topmost, opaque and with pointer events on.
 
 ### Timeline rows and live badge
 Rows are flex baseline pairs (title and org left, date right) between 2px dashed `--line` rules. The "en curso" badge is a solid `phosphor-1` block with `on-phosphor` uppercase text that blinks in `steps(2)`.
